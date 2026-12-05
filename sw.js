@@ -1,1 +1,6 @@
-const CACHE='olmo-moto-v20';self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html']).catch(()=>{})))});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request).then(res=>{if(res.ok||res.type==='opaque'){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(e.request,copy)).catch(()=>{})}return res})))})
+const CACHE='olmo-moto-v27-3';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html']).catch(()=>{})))});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('olmo-moto-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
+if(e.request.mode==='navigate'){e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(e.request,{cache:'no-cache'});if(res.ok){await c.put(e.request,res.clone());return res}throw Error('Navigation unavailable')}catch(err){return await c.match(e.request)||await c.match('./index.html')||Response.error()}})());return}
+e.respondWith(caches.open(CACHE).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;const res=await fetch(e.request);if(res.ok||res.type==='opaque')c.put(e.request,res.clone()).catch(()=>{});return res}))});
